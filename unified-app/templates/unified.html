@@ -1,0 +1,431 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Content Creator - ChatGPT & Video</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); min-height: 100vh; padding: 20px; }
+        
+        .container { max-width: 1200px; margin: 0 auto; }
+        
+        /* Tabs */
+        .tabs { display: flex; gap: 10px; margin-bottom: 20px; }
+        .tab { padding: 15px 30px; background: rgba(255,255,255,0.2); color: white; border: none; cursor: pointer; border-radius: 8px 8px 0 0; font-size: 16px; font-weight: 600; transition: all 0.3s; }
+        .tab:hover { background: rgba(255,255,255,0.3); }
+        .tab.active { background: white; color: #667eea; }
+        
+        .tab-content { display: none; background: white; border-radius: 0 8px 8px 8px; padding: 30px; box-shadow: 0 8px 32px rgba(0,0,0,0.1); }
+        .tab-content.active { display: block; }
+        
+        h1 { color: white; margin-bottom: 20px; font-size: 32px; }
+        h2 { color: #333; margin-bottom: 20px; }
+        
+        /* ChatGPT Interface */
+        #chat-input { width: 100%; padding: 15px; border: 2px solid #ddd; border-radius: 8px; font-size: 16px; resize: vertical; min-height: 120px; }
+        #output { margin-top: 20px; padding: 20px; background: #f8f9fa; border-radius: 8px; min-height: 200px; line-height: 1.8; }
+        
+        .button-group { display: flex; gap: 10px; margin-top: 15px; flex-wrap: wrap; }
+        button { padding: 12px 24px; border: none; border-radius: 6px; font-size: 16px; font-weight: 600; cursor: pointer; transition: all 0.3s; }
+        #submit-btn { background: #667eea; color: white; }
+        #submit-btn:hover { background: #5568d3; }
+        #submit-btn:disabled { background: #ccc; cursor: not-allowed; }
+        
+        #wordpress-btn { background: #28a745; color: white; display: none; }
+        #wordpress-btn:hover { background: #218838; }
+        #wordpress-btn:disabled { background: #6c757d; cursor: not-allowed; }
+        
+        #video-from-response-btn { background: #6f42c1; color: white; display: none; }
+        #video-from-response-btn:hover { background: #5a32a3; }
+        #video-from-response-btn:disabled { background: #6c757d; cursor: not-allowed; }
+        
+        /* Video Creator Interface */
+        .form-group { margin-bottom: 20px; }
+        label { display: block; margin-bottom: 8px; font-weight: 600; color: #333; }
+        input[type="text"], textarea, select { width: 100%; padding: 12px; border: 2px solid #ddd; border-radius: 6px; font-size: 14px; }
+        textarea { resize: vertical; min-height: 150px; }
+        input[type="file"] { padding: 10px; }
+        
+        .format-options { display: flex; gap: 20px; flex-wrap: wrap; margin-top: 10px; }
+        .format-options label { display: flex; align-items: center; gap: 8px; font-weight: normal; }
+        
+        #create-video-btn { background: #667eea; color: white; width: 100%; padding: 15px; font-size: 18px; }
+        #create-video-btn:hover { background: #5568d3; }
+        #create-video-btn:disabled { background: #ccc; cursor: not-allowed; }
+        
+        /* Status Messages */
+        #status-area { margin-top: 20px; padding: 15px; border-radius: 8px; display: none; }
+        #status-area.success { background: #d4edda; border: 2px solid #28a745; color: #155724; }
+        #status-area.error { background: #f8d7da; border: 2px solid #dc3545; color: #721c24; }
+        #status-area.info { background: #d1ecf1; border: 2px solid #17a2b8; color: #0c5460; }
+        
+        /* Code Styling */
+        pre { background: #2d2d2d; padding: 20px; border-radius: 8px; overflow-x: auto; position: relative; margin: 15px 0; }
+        code { color: #f8f8f2; font-family: 'Courier New', monospace; font-size: 14px; }
+        
+        .code-copy-btn { position: absolute; top: 10px; right: 10px; padding: 6px 12px; background: #4CAF50; color: white; border: none; border-radius: 4px; cursor: pointer; font-size: 12px; font-weight: 600; }
+        .code-copy-btn:hover { background: #45a049; }
+        .code-copy-btn.copied { background: #2196F3; }
+        
+        /* Loading Spinner */
+        .spinner { border: 4px solid #f3f3f3; border-top: 4px solid #667eea; border-radius: 50%; width: 40px; height: 40px; animation: spin 1s linear infinite; display: inline-block; margin-left: 10px; }
+        @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+        
+        a { color: #667eea; text-decoration: none; font-weight: 600; }
+        a:hover { text-decoration: underline; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🤖 AI Content Creator</h1>
+        
+        <div class="tabs">
+            <button class="tab active" onclick="switchTab('chat')">💬 ChatGPT Interface</button>
+            <button class="tab" onclick="switchTab('video')">🎬 Video Creator</button>
+        </div>
+        
+        <!-- ChatGPT Tab -->
+        <div id="chat-tab" class="tab-content active">
+            <h2>Ask ChatGPT Anything</h2>
+            <textarea id="chat-input" placeholder="Ask me anything... (e.g., 'Explain Python decorators', 'Write a motivational speech')"></textarea>
+            
+            <div class="button-group">
+                <button id="submit-btn" onclick="askChatGPT()">Submit</button>
+                <button id="wordpress-btn" onclick="uploadToWordPress()">📤 Upload to WordPress</button>
+                <button id="video-from-response-btn" onclick="createVideoFromResponse()">🎬 Create Video</button>
+            </div>
+            
+            <div id="output"></div>
+            <div id="status-area"></div>
+        </div>
+        
+        <!-- Video Creator Tab -->
+        <div id="video-tab" class="tab-content">
+            <h2>Create Video from Text</h2>
+            
+            <div class="form-group">
+                <label for="video-title">YouTube Title (100 chars max)</label>
+                <input type="text" id="video-title" maxlength="100" placeholder="My Awesome Video">
+            </div>
+            
+            <div class="form-group">
+                <label for="video-description">YouTube Description</label>
+                <textarea id="video-description" placeholder="Video description..."></textarea>
+            </div>
+            
+            <div class="form-group">
+                <label for="video-image">Intro Image (Optional)</label>
+                <input type="file" id="video-image" accept="image/*">
+            </div>
+            
+            <div class="form-group">
+                <label for="video-text">Text Content (will be converted to speech)</label>
+                <textarea id="video-text" placeholder="Enter text to convert to video..." rows="8"></textarea>
+            </div>
+            
+            <div class="form-group">
+                <label>Video Formats</label>
+                <div class="format-options">
+                    <label><input type="checkbox" class="format-checkbox" value="portrait_tiktok" checked> Portrait (9:16)</label>
+                    <label><input type="checkbox" class="format-checkbox" value="landscape_720p"> Landscape (16:9)</label>
+                    <label><input type="checkbox" class="format-checkbox" value="square_instagram"> Square (1:1)</label>
+                </div>
+            </div>
+            
+            <div class="form-group">
+                <label for="voice-select">Voice</label>
+                <select id="voice-select">
+                    <option value="pNInz6obpgDQGcFmaJgB">Adam</option>
+                    <option value="ErXwobaYiN019PkySvjV">Antoni</option>
+                    <option value="nPczCjzI2devNBz1zQrb" selected>Brian</option>
+                </select>
+            </div>
+            
+            <button id="create-video-btn" onclick="createVideoManual()">🎬 Create Video</button>
+            
+            <div id="video-status-area"></div>
+        </div>
+    </div>
+    
+    <script>
+        let currentQuestion = '';
+        let currentResponseHTML = '';
+        let currentResponseRaw = '';
+        
+        // Tab Switching
+        function switchTab(tab) {
+            document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+            document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
+            
+            if (tab === 'chat') {
+                document.querySelector('.tab:nth-child(1)').classList.add('active');
+                document.getElementById('chat-tab').classList.add('active');
+            } else {
+                document.querySelector('.tab:nth-child(2)').classList.add('active');
+                document.getElementById('video-tab').classList.add('active');
+            }
+        }
+        
+        // ChatGPT Functions
+        async function askChatGPT() {
+            const input = document.getElementById('chat-input');
+            const output = document.getElementById('output');
+            const submitBtn = document.getElementById('submit-btn');
+            const wpBtn = document.getElementById('wordpress-btn');
+            const videoBtn = document.getElementById('video-from-response-btn');
+            const statusArea = document.getElementById('status-area');
+            
+            const question = input.value.trim();
+            if (!question) {
+                alert('Please enter a question');
+                return;
+            }
+            
+            currentQuestion = question;
+            submitBtn.disabled = true;
+            submitBtn.textContent = 'Thinking...';
+            output.innerHTML = '<div class="spinner"></div> Waiting for response...';
+            wpBtn.style.display = 'none';
+            videoBtn.style.display = 'none';
+            statusArea.style.display = 'none';
+            
+            try {
+                const response = await fetch('/ask', {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify({question})
+                });
+                
+                const data = await response.json();
+                
+                if (data.error) {
+                    throw new Error(data.error);
+                }
+                
+                currentResponseHTML = data.answer;
+                currentResponseRaw = data.raw;
+                output.innerHTML = data.answer;
+                
+                addCopyButtons();
+                
+                wpBtn.style.display = 'inline-block';
+                videoBtn.style.display = 'inline-block';
+                
+            } catch (error) {
+                output.innerHTML = `<p style="color: red;">❌ Error: ${error.message}</p>`;
+            } finally {
+                submitBtn.disabled = false;
+                submitBtn.textContent = 'Submit';
+            }
+        }
+        
+        async function uploadToWordPress() {
+            const wpBtn = document.getElementById('wordpress-btn');
+            const statusArea = document.getElementById('status-area');
+            
+            wpBtn.disabled = true;
+            wpBtn.textContent = '⏳ Uploading...';
+            
+            try {
+                const title = generateTitle(currentQuestion);
+                
+                const response = await fetch('/upload-to-wordpress', {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify({
+                        content: currentResponseHTML,
+                        title: title
+                    })
+                });
+                
+                const data = await response.json();
+                
+                if (data.success) {
+                    statusArea.className = 'success';
+                    statusArea.style.display = 'block';
+                    statusArea.innerHTML = `✅ <strong>Uploaded to WordPress!</strong><br><a href="${data.edit_url}" target="_blank">Edit Post #${data.post_id}</a>`;
+                    window.scrollTo({top: 0, behavior: 'smooth'});
+                } else {
+                    throw new Error(data.error);
+                }
+            } catch (error) {
+                statusArea.className = 'error';
+                statusArea.style.display = 'block';
+                statusArea.innerHTML = `❌ <strong>Upload failed:</strong> ${error.message}`;
+            } finally {
+                wpBtn.disabled = false;
+                wpBtn.textContent = '📤 Upload to WordPress';
+            }
+        }
+        
+        async function createVideoFromResponse() {
+            const videoBtn = document.getElementById('video-from-response-btn');
+            const statusArea = document.getElementById('status-area');
+            
+            // Get plain text from response
+            const tempDiv = document.createElement('div');
+            tempDiv.innerHTML = currentResponseHTML;
+            const plainText = (tempDiv.textContent || tempDiv.innerText || '').trim();
+            
+            if (!plainText) {
+                alert('No content to create video from');
+                return;
+            }
+            
+            videoBtn.disabled = true;
+            videoBtn.textContent = '⏳ Creating video...';
+            
+            try {
+                const response = await fetch('/create-video', {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify({
+                        text: plainText,
+                        youtubeTitle: generateTitle(currentQuestion),
+                        formats: ['portrait_tiktok'],
+                        uploadToYoutube: true,
+                        uploadToDrive: true
+                    })
+                });
+                
+                const data = await response.json();
+                
+                if (data.videos && data.videos.length > 0) {
+                    const video = data.videos[0];
+                    let html = '✅ <strong>Video created!</strong><br>';
+                    html += `🎬 <a href="http://127.0.0.1:5000${video.url}" target="_blank">Download Video</a><br>`;
+                    if (data.youtubeUrl) html += `📺 <a href="${data.youtubeUrl}" target="_blank">View on YouTube</a><br>`;
+                    if (data.driveUrl) html += `☁️ <a href="${data.driveUrl}" target="_blank">View on Drive</a>`;
+                    
+                    statusArea.className = 'success';
+                    statusArea.style.display = 'block';
+                    statusArea.innerHTML = html;
+                    window.scrollTo({top: 0, behavior: 'smooth'});
+                } else {
+                    throw new Error(data.error || 'Unknown error');
+                }
+            } catch (error) {
+                statusArea.className = 'error';
+                statusArea.style.display = 'block';
+                statusArea.innerHTML = `❌ <strong>Video creation failed:</strong> ${error.message}`;
+            } finally {
+                videoBtn.disabled = false;
+                videoBtn.textContent = '🎬 Create Video';
+            }
+        }
+        
+        async function createVideoManual() {
+            const btn = document.getElementById('create-video-btn');
+            const statusArea = document.getElementById('video-status-area');
+            
+            const text = document.getElementById('video-text').value.trim();
+            const title = document.getElementById('video-title').value.trim();
+            const description = document.getElementById('video-description').value.trim();
+            
+            if (!text) {
+                alert('Please enter text for the video');
+                return;
+            }
+            
+            const formats = Array.from(document.querySelectorAll('.format-checkbox:checked')).map(cb => cb.value);
+            if (formats.length === 0) {
+                alert('Please select at least one video format');
+                return;
+            }
+            
+            btn.disabled = true;
+            btn.textContent = '⏳ Creating video...';
+            statusArea.innerHTML = '';
+            
+            try {
+                const payload = {
+                    text: text,
+                    youtubeTitle: title || 'Untitled Video',
+                    youtubeDescription: description,
+                    formats: formats,
+                    uploadToYoutube: true,
+                    uploadToDrive: true
+                };
+                
+                const imageFile = document.getElementById('video-image').files[0];
+                if (imageFile) {
+                    payload.introImageData = await fileToBase64(imageFile);
+                }
+                
+                const response = await fetch('/create-video', {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify(payload)
+                });
+                
+                const data = await response.json();
+                
+                if (data.videos && data.videos.length > 0) {
+                    let html = '<div style="background: #d4edda; padding: 20px; border-radius: 8px; margin-top: 20px;">';
+                    html += '<h3>✅ Videos Created Successfully!</h3>';
+                    data.videos.forEach(video => {
+                        html += `<p>🎬 <a href="http://127.0.0.1:5000${video.url}" target="_blank">Download ${video.type}</a></p>`;
+                    });
+                    if (data.youtubeUrl) html += `<p>📺 <a href="${data.youtubeUrl}" target="_blank">View on YouTube</a></p>`;
+                    if (data.driveUrl) html += `<p>☁️ <a href="${data.driveUrl}" target="_blank">View on Drive</a></p>`;
+                    html += '</div>';
+                    
+                    statusArea.innerHTML = html;
+                    window.scrollTo({top: statusArea.offsetTop, behavior: 'smooth'});
+                } else {
+                    throw new Error(data.error || 'Unknown error');
+                }
+            } catch (error) {
+                statusArea.innerHTML = `<div style="background: #f8d7da; padding: 20px; border-radius: 8px; margin-top: 20px; color: #721c24;"><strong>❌ Error:</strong> ${error.message}</div>`;
+            } finally {
+                btn.disabled = false;
+                btn.textContent = '🎬 Create Video';
+            }
+        }
+        
+        function fileToBase64(file) {
+            return new Promise((resolve, reject) => {
+                const reader = new FileReader();
+                reader.onload = () => resolve(reader.result);
+                reader.onerror = reject;
+                reader.readAsDataURL(file);
+            });
+        }
+        
+        function generateTitle(question) {
+            let title = question.replace(/^(how|what|why|when|where|who|can|could|should|would|is|are|do|does)\s+/i, '');
+            title = title.charAt(0).toUpperCase() + title.slice(1);
+            if (title.length > 100) title = title.substring(0, 97) + '...';
+            return title;
+        }
+        
+        function addCopyButtons() {
+            document.querySelectorAll('pre code').forEach(block => {
+                if (block.parentElement.querySelector('.code-copy-btn')) return;
+                
+                const button = document.createElement('button');
+                button.className = 'code-copy-btn';
+                button.textContent = '📋 Copy';
+                button.onclick = function() {
+                    const codeElements = block.parentElement.querySelectorAll('code');
+                    const lines = Array.from(codeElements).map(c => (c.innerText || c.textContent || '').trim()).filter(t => t);
+                    const text = lines.length > 0 ? lines.join('\n') : (block.innerText || block.textContent || '').trim();
+                    
+                    navigator.clipboard.writeText(text).then(() => {
+                        button.textContent = '✅ Copied!';
+                        button.classList.add('copied');
+                        setTimeout(() => {
+                            button.textContent = '📋 Copy';
+                            button.classList.remove('copied');
+                        }, 2000);
+                    });
+                };
+                
+                block.parentElement.style.position = 'relative';
+                block.parentElement.appendChild(button);
+            });
+        }
+    </script>
+</body>
+</html>

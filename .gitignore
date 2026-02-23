@@ -1,0 +1,40 @@
+# Python
+__pycache__/
+*.py[cod]
+*.pyo
+*.pyd
+*.so
+*.egg-info/
+.venv/
+venv/
+
+# Env & secrets
+.env
+.env.*
+*.pem
+*.key
+*.crt
+client_secret.json
+*token*.json
+*token*.pickle
+
+# Logs
+*.log
+.server-logs/
+
+# OS/editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+
+# Build/media artifacts
+*.mp3
+*.wav
+*.aac
+*.mp4
+*TEMP_MPY*
+intro_*.png
+
+# Node
+node_modules/
